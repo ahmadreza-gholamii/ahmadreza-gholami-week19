@@ -1,38 +1,53 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { FiArrowLeft, FiLogIn } from "react-icons/fi";
+import { loginSchema } from "../../../validations/authSchema";
+import { useAuth } from "../../../context/AuthContext";
 import AuthLayout from "../../layouts/AuthLayout";
 import AuthInput from "../../modules/AuthInput";
-import { loginSchema } from "../../../validations/authSchema";
+import authService from "../../../services/authServices";
+import getApiError from "../../../utils/getApiError";
+import { toast } from "react-hot-toast";
 
 function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm({
     resolver: yupResolver(loginSchema),
-    mode: "onTouched",
   });
-  const onSubmit = async (data) => {
-    console.log("Login form data:", data);
+  const onSubmit = async (credentials) => {
+    try {
+      setIsLoading(true);
+      const { token } = await authService.login(credentials);
+      login(token);
+      toast.success("با موفقیت وارد حساب شدید.");
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      toast.error(getApiError(error));
+    } finally {
+      setIsLoading(false);
+    }
   };
   return (
     <AuthLayout
-      title="خوش آمدید!"
-      description="برای ورود به حساب کاربری خود اطلاعات زیر را وارد کنید."
+      title="ورود به حساب کاربری"
+      description="برای ورود به پنل مدیریت، اطلاعات خود را وارد کنید."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <AuthInput
-          id="username"
           label="نام کاربری"
+          type="text"
           placeholder="نام کاربری خود را وارد کنید"
           registration={register("username")}
           error={errors.username?.message}
         />
         <AuthInput
-          id="password"
           label="رمز عبور"
           type="password"
           placeholder="رمز عبور خود را وارد کنید"
@@ -41,25 +56,18 @@ function Login() {
         />
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isLoading}
+          className="flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <FiLogIn size={19} />
-          {isSubmitting ? "در حال بررسی..." : "ورود به حساب کاربری"}
+          {isLoading ? "در حال ورود..." : "ورود"}
         </button>
       </form>
-      <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-200" />
-        <span className="text-xs text-slate-400">حساب کاربری ندارید؟</span>
-        <div className="h-px flex-1 bg-slate-200" />
-      </div>
-      <Link
-        to="/register"
-        className="flex items-center justify-center gap-2 rounded-xl border border-blue-100 bg-blue-50 py-3 text-sm font-bold text-blue-700 transition hover:bg-blue-100"
-      >
-        ساخت حساب کاربری
-        <FiArrowLeft size={17} />
-      </Link>
+      <p className="mt-6 text-center text-sm text-gray-500">
+        حساب کاربری ندارید؟
+        <Link to="/register" className="mr-1 font-semibold text-blue-600">
+          ثبت‌نام
+        </Link>
+      </p>
     </AuthLayout>
   );
 }
