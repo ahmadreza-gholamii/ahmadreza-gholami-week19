@@ -1,21 +1,24 @@
 import * as yup from "yup";
 
-export const loginSchema = yup.object({
-  username: yup.string().trim().required("نام کاربری الزامی است"),
-  password: yup.string().required("رمز عبور الزامی است"),
-});
-export const registerSchema = yup.object({
-  username: yup
-    .string()
-    .trim()
-    .required("نام کاربری الزامی است")
-    .min(3, "نام کاربری باید حداقل ۳ کاراکتر باشد"),
-  password: yup
-    .string()
-    .required("رمز عبور الزامی است")
-    .min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد"),
-  confirmPassword: yup
-    .string()
-    .required("تکرار رمز عبور الزامی است")
-    .oneOf([yup.ref("password")], "رمزهای عبور مطابقت ندارند"),
-});
+export const getLoginSchema = (t) =>
+  yup.object({
+    username: yup.string().trim().required(t("validation.usernameRequired")),
+    password: yup.string().required(t("validation.passwordRequired")),
+  });
+
+export const getRegisterSchema = (t) =>
+  yup.object({
+    username: yup
+      .string()
+      .trim()
+      .required(t("validation.usernameRequired"))
+      .min(3, t("validation.usernameMin", { min: 3 })),
+    password: yup
+      .string()
+      .required(t("validation.passwordRequired"))
+      .min(8, t("validation.passwordMin", { min: 8 })),
+    confirmPassword: yup
+      .string()
+      .required(t("validation.confirmPasswordRequired"))
+      .oneOf([yup.ref("password")], t("validation.passwordMismatch")),
+  });

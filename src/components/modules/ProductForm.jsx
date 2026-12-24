@@ -1,13 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { FiX, FiPackage } from "react-icons/fi";
-import { useCreateProduct, useUpdateProduct } from "../../hooks/useProducts";
-import productSchema from "../../validations/productSchema";
-import getApiError from "../../utils/getApiError";
+/* eslint-disable react/prop-types */
+import {
+  useCreateProduct,
+  useUpdateProduct,
+} from "../../hooks/queries/productQueries";
+import getProductSchema from "../../validations/productSchema";
+import { showApiErrorToast } from "../../utils/getApiError";
 import { toast } from "react-hot-toast";
+import { useLanguage } from "../../context/LanguageContext";
 
 function ProductForm({ product = null, onClose }) {
+  const { t } = useLanguage();
+  const schema = useMemo(() => getProductSchema(t), [t]);
   const isEditing = Boolean(product);
   const createMutation = useCreateProduct();
   const updateMutation = useUpdateProduct();
@@ -18,7 +25,7 @@ function ProductForm({ product = null, onClose }) {
     reset,
     formState: { errors },
   } = useForm({
-    resolver: yupResolver(productSchema),
+    resolver: yupResolver(schema),
     defaultValues: {
       name: product?.name ?? "",
       price: product?.price ?? "",
@@ -41,22 +48,25 @@ function ProductForm({ product = null, onClose }) {
     try {
       if (isEditing) {
         await updateMutation.mutateAsync({ id: product.id, productData });
-        toast.success("محصول با موفقیت ویرایش شد.");
+        toast.success(t("products.updateSuccess"));
       } else {
         await createMutation.mutateAsync(productData);
-        toast.success("محصول با موفقیت ثبت شد.");
+        toast.success(t("products.createSuccess"));
       }
       onClose();
     } catch (error) {
-      toast.error(getApiError(error));
+      showApiErrorToast(error);
     }
   };
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
-      dir="rtl"
-    >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        className="absolute inset-0 bg-gray-950/35 backdrop-blur-sm"
+        onClick={onClose}
+        aria-label={t("common.close")}
+      />
+      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
@@ -64,12 +74,12 @@ function ProductForm({ product = null, onClose }) {
             </div>
             <div>
               <h2 className="font-bold text-gray-800">
-                {isEditing ? "ویرایش محصول" : "افزودن محصول جدید"}
+                {isEditing ? t("form.editTitle") : t("form.createTitle")}
               </h2>
               <p className="mt-1 text-xs text-gray-500">
                 {isEditing
-                  ? "اطلاعات محصول را ویرایش کنید."
-                  : "اطلاعات محصول جدید را وارد کنید."}
+                  ? t("form.editDescription")
+                  : t("form.createDescription")}
               </p>
             </div>
           </div>
@@ -77,7 +87,7 @@ function ProductForm({ product = null, onClose }) {
             type="button"
             onClick={onClose}
             className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="بستن"
+            aria-label={t("common.close")}
           >
             <FiX size={20} />
           </button>
@@ -88,12 +98,12 @@ function ProductForm({ product = null, onClose }) {
               htmlFor="product-name"
               className="mb-2 block text-sm font-medium text-gray-700"
             >
-              نام محصول
+              {t("products.name")}
             </label>
             <input
               id="product-name"
               {...register("name")}
-              placeholder="مثلاً لپ‌تاپ"
+              placeholder={t("form.exampleName")}
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.name && (
@@ -107,7 +117,7 @@ function ProductForm({ product = null, onClose }) {
               htmlFor="product-price"
               className="mb-2 block text-sm font-medium text-gray-700"
             >
-              قیمت
+              {t("table.price")}
             </label>
             <input
               id="product-price"
@@ -118,7 +128,7 @@ function ProductForm({ product = null, onClose }) {
                 setValueAs: (value) =>
                   value === "" ? undefined : Number(value),
               })}
-              placeholder="قیمت محصول"
+              placeholder={t("form.pricePlaceholder")}
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.price && (
@@ -132,7 +142,7 @@ function ProductForm({ product = null, onClose }) {
               htmlFor="product-quantity"
               className="mb-2 block text-sm font-medium text-gray-700"
             >
-              موجودی
+              {t("table.quantity")}
             </label>
             <input
               id="product-quantity"
@@ -143,7 +153,7 @@ function ProductForm({ product = null, onClose }) {
                 setValueAs: (value) =>
                   value === "" ? undefined : Number(value),
               })}
-              placeholder="تعداد موجودی"
+              placeholder={t("form.quantityPlaceholder")}
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.quantity && (
@@ -158,7 +168,7 @@ function ProductForm({ product = null, onClose }) {
               onClick={onClose}
               className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
-              انصراف
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -166,10 +176,10 @@ function ProductForm({ product = null, onClose }) {
               className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {mutation.isPending
-                ? "در حال ذخیره..."
+                ? t("common.saving")
                 : isEditing
-                  ? "ذخیره تغییرات"
-                  : "ثبت محصول"}
+                  ? t("form.saveChanges")
+                  : t("form.createProduct")}
             </button>
           </div>
         </form>

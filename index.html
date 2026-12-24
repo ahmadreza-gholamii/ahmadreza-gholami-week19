@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,8 +7,26 @@
       name="Warehouse Admin"
       content="Manage, search, and organize your warehouse inventory with Warehouse Admin."
     />
-    <!-- <link rel="icon" type="image/png" href="./public/icon/contacts.png" /> -->
+    <link rel="icon" type="image/png" href="./src/assets/icons/Union.svg" />
     <title>Warehouse Admin</title>
+    <script>
+      try {
+        const theme =
+          localStorage.getItem("inventory-theme") === "dark" ? "dark" : "light";
+        const language =
+          localStorage.getItem("language") ||
+          localStorage.getItem("inventory-language") ||
+          "fa";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.documentElement.lang = language === "en" ? "en" : "fa";
+        document.documentElement.dir = language === "en" ? "ltr" : "rtl";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.lang = "fa";
+        document.documentElement.dir = "rtl";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

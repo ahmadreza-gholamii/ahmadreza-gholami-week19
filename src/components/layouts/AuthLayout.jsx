@@ -1,24 +1,34 @@
-import { FiPackage } from "react-icons/fi";
+import logo from "../../assets/icons/Union.svg";
+import { useLanguage } from "../../context/LanguageContext";
 /* eslint-disable react/prop-types */
 
-function AuthLayout({ children, title }) {
+function AuthLayout({ children, title, description }) {
+  const { t } = useLanguage();
   return (
     <main
-      dir="rtl"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10"
+      className="relative grid min-h-screen place-items-center overflow-hidden px-4 py-8 sm:py-12"
+      style={{ background: "var(--color-bg)" }}
     >
-      <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-100/70 blur-3xl" />
-      <div className="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-indigo-100/70 blur-3xl" />
-      <div className="relative z-10 w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200">
-            <FiPackage size={28} />
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-800">
-            {title}
-          </h1>
+      <div className="relative z-10 w-full max-w-[440px]">
+        <div className="mb-7 text-center">
+          <p className="text-sm font-bold tracking-wide app-text">
+            {t("auth.brand")}
+          </p>
         </div>
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
+        <section className="rounded-[26px] border p-7 app-surface sm:p-9">
+          <div className="mb-7 text-center">
+            <img
+              src={logo}
+              alt="Warehouse Admin logo"
+              className="mx-auto mb-4 h-[68px] w-16"
+            />
+            <h1 className="text-xl font-bold app-text sm:text-2xl">{title}</h1>
+            {description && (
+              <p className="mx-auto mt-2 max-w-xs text-sm leading-6 app-muted-text">
+                {description}
+              </p>
+            )}
+          </div>
           {children}
         </section>
       </div>

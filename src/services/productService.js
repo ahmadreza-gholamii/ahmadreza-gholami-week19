@@ -6,8 +6,10 @@ const productService = {
         page: params.page ?? 1,
         limit: params.limit ?? 10,
         ...(params.name?.trim() && { name: params.name.trim() }),
-        ...(params.minPrice !== "" && params.minPrice != null && { minPrice: params.minPrice }),
-        ...(params.maxPrice !== "" && params.maxPrice != null && { maxPrice: params.maxPrice }),
+        ...(params.minPrice !== "" &&
+          params.minPrice != null && { minPrice: params.minPrice }),
+        ...(params.maxPrice !== "" &&
+          params.maxPrice != null && { maxPrice: params.maxPrice }),
       },
     });
     return data;

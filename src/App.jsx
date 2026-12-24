@@ -5,17 +5,8 @@ import Register from "./components/pages/auth/Register";
 import Dashboard from "./components/pages/Dashboard/Dashboard";
 import DashboardLayout from "./components/layouts/DashboardLayout";
 import Products from "./components/pages/Dashboard/Products";
+import Reports from "./components/pages/Dashboard/Reports";
 
-function PlaceholderPage({ title }) {
-  return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-8">
-      <h2 className="text-xl font-bold text-gray-800">{title}</h2>
-      <p className="mt-2 text-sm text-gray-500">
-        این بخش در مراحل بعدی پیاده‌سازی خواهد شد.
-      </p>
-    </div>
-  );
-}
 function App() {
   return (
     <Routes>
@@ -26,15 +17,10 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="products/new" element={<Products openCreateOnLoad />} />
           <Route path="products" element={<Products />} />
-          <Route
-            path="reports"
-            element={<PlaceholderPage title="گزارش‌ها" />}
-          />
-          <Route
-            path="settings"
-            element={<PlaceholderPage title="تنظیمات" />}
-          />
+          <Route path="favorites" element={<Products favoritesOnly />} />
+          <Route path="reports" element={<Reports />} />
         </Route>
       </Route>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

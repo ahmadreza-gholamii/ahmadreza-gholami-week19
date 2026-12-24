@@ -1,27 +1,29 @@
 import * as yup from "yup";
 
-const productSchema = yup.object({
-  name: yup
-    .string()
-    .trim()
-    .required("نام محصول الزامی است.")
-    .min(2, "نام محصول باید حداقل ۲ کاراکتر باشد."),
-  price: yup
-    .number()
-    .transform((value, originalValue) =>
-      originalValue === "" ? undefined : value,
-    )
-    .typeError("قیمت باید عدد باشد.")
-    .required("قیمت محصول الزامی است.")
-    .min(0, "قیمت نمی‌تواند منفی باشد."),
-  quantity: yup
-    .number()
-    .transform((value, originalValue) =>
-      originalValue === "" ? undefined : value,
-    )
-    .typeError("موجودی باید عدد باشد.")
-    .required("تعداد موجودی الزامی است.")
-    .integer("موجودی باید عدد صحیح باشد.")
-    .min(0, "موجودی نمی‌تواند منفی باشد."),
-});
-export default productSchema;
+const getProductSchema = (t) =>
+  yup.object({
+    name: yup
+      .string()
+      .trim()
+      .required(t("validation.productNameRequired"))
+      .min(2, t("validation.productNameMin", { min: 2 })),
+    price: yup
+      .number()
+      .transform((value, originalValue) =>
+        originalValue === "" ? undefined : value,
+      )
+      .typeError(t("validation.priceNumber"))
+      .required(t("validation.priceRequired"))
+      .min(0, t("validation.priceMin")),
+    quantity: yup
+      .number()
+      .transform((value, originalValue) =>
+        originalValue === "" ? undefined : value,
+      )
+      .typeError(t("validation.quantityNumber"))
+      .required(t("validation.quantityRequired"))
+      .integer(t("validation.quantityInteger"))
+      .min(0, t("validation.quantityMin")),
+  });
+
+export default getProductSchema;

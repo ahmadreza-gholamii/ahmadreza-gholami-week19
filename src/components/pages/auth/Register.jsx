@@ -1,75 +1,79 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Link, useNavigate } from "react-router-dom";
-import { registerSchema } from "../../../validations/authSchema";
+import { getRegisterSchema } from "../../../validations/authSchema";
 import AuthLayout from "../../layouts/AuthLayout";
 import AuthInput from "../../modules/AuthInput";
-import authService from "../../../services/authServices";
-import getApiError from "../../../utils/getApiError";
+import { showApiErrorToast } from "../../../utils/getApiError";
 import { toast } from "react-hot-toast";
+import { useRegisterMutation } from "../../../hooks/queries/authQueries";
+import { useLanguage } from "../../../context/LanguageContext";
+import Button from "../../ui/Button";
 
 function Register() {
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
+  const registerMutation = useRegisterMutation();
+  const { t } = useLanguage();
+  const schema = useMemo(() => getRegisterSchema(t), [t]);
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({
-    resolver: yupResolver(registerSchema),
+    resolver: yupResolver(schema),
   });
   const onSubmit = async ({ username, password }) => {
     try {
-      setIsLoading(true);
-      await authService.register({ username, password });
-      toast.success("ثبت‌نام با موفقیت انجام شد.");
+      await registerMutation.mutateAsync({ username, password });
+      toast.success(t("auth.registerSuccess"));
       navigate("/login");
     } catch (error) {
-      toast.error(getApiError(error));
-    } finally {
-      setIsLoading(false);
+      showApiErrorToast(error);
     }
   };
   return (
     <AuthLayout
-      title="ایجاد حساب کاربری"
-      description="برای دسترسی به پنل مدیریت، حساب خود را بسازید."
+      title={t("auth.registerTitle")}
+      description={t("auth.registerDescription")}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <AuthInput
-          label="نام کاربری"
+          label={t("auth.username")}
           type="text"
-          placeholder="نام کاربری خود را وارد کنید"
+          placeholder={t("auth.usernamePlaceholder")}
           registration={register("username")}
           error={errors.username?.message}
         />
         <AuthInput
-          label="رمز عبور"
+          label={t("auth.password")}
           type="password"
-          placeholder="رمز عبور خود را وارد کنید"
+          placeholder={t("auth.passwordPlaceholder")}
           registration={register("password")}
           error={errors.password?.message}
         />
         <AuthInput
-          label="تکرار رمز عبور"
+          label={t("auth.confirmPassword")}
           type="password"
-          placeholder="رمز عبور را مجدداً وارد کنید"
+          placeholder={t("auth.confirmPasswordPlaceholder")}
           registration={register("confirmPassword")}
           error={errors.confirmPassword?.message}
         />
-        <button
+        <Button
           type="submit"
-          disabled={isLoading}
-          className="flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={registerMutation.isPending}
+          size="lg"
+          className="w-full"
         >
-          {isLoading ? "در حال ثبت‌نام..." : "ثبت‌نام"}
-        </button>
+          {registerMutation.isPending
+            ? t("auth.creatingAccount")
+            : t("auth.createAccount")}
+        </Button>
       </form>
       <p className="mt-6 text-center text-sm text-gray-500">
-        قبلاً حساب ساخته‌اید؟
+        {t("auth.haveAccount")}
         <Link to="/login" className="mr-1 font-semibold text-blue-600">
-          ورود
+          {t("auth.login")}
         </Link>
       </p>
     </AuthLayout>

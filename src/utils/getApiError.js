@@ -1,37 +1,74 @@
-const getApiError = (error) => {
-  const status = error.response?.status;
-  const responseData = error.response?.data;
-  const serverMessage =
-    typeof responseData === "string"
-      ? responseData
-      : responseData?.message || responseData?.error;
-  if (serverMessage) {
-    return serverMessage;
+import toast from "react-hot-toast";
+import { apiMessages } from "../i18n/messages";
+
+function extractServerMessage(responseData) {
+  if (!responseData) return null;
+  if (typeof responseData === "string") return responseData;
+
+  const validationErrors = responseData.errors;
+  if (Array.isArray(validationErrors)) {
+    const messages = validationErrors
+      .map((item) => (typeof item === "string" ? item : item?.message))
+      .filter(Boolean);
+    if (messages.length) return messages.join("، ");
   }
-  if (status === 400) {
-    return "اطلاعات ارسال‌شده معتبر نیست.";
+
+  if (typeof responseData.errors === "object") {
+    const messages = Object.values(responseData.errors)
+      .flat()
+      .filter((item) => typeof item === "string");
+    if (messages.length) return messages.join("، ");
   }
-  if (status === 401) {
-    return "نشست شما معتبر نیست. لطفاً دوباره وارد شوید.";
+
+  return responseData.message || responseData.error || null;
+}
+
+export function normalizeApiError(error, locale) {
+  locale = locale || (localStorage.getItem("language") === "fa" ? "fa" : "en");
+  const messages = apiMessages[locale] ?? apiMessages.fa;
+  const status = error?.response?.status;
+  const responseData = error?.response?.data;
+  const serverMessage = extractServerMessage(responseData);
+
+  let message;
+  if (status) {
+    message = serverMessage || messages[status] || messages.unknown;
+  } else if (error?.code === "ECONNABORTED") {
+    message = messages.timeout;
+  } else if (error?.request) {
+    message = messages.network;
+  } else {
+    message = messages.unknown;
   }
-  if (status === 403) {
-    return "شما اجازه دسترسی به این بخش را ندارید.";
+
+  if (status >= 500 || !status) {
+    message = status >= 500 ? messages[500] : message;
   }
-  if (status === 404) {
-    return "اطلاعات یا مسیر موردنظر پیدا نشد.";
+
+  if (import.meta.env.DEV) {
+    console.debug("[API Error]", {
+      status: status ?? null,
+      code: error?.code ?? null,
+      method: error?.config?.method?.toUpperCase() ?? null,
+      url: error?.config?.url ?? null,
+    });
   }
-  if (status === 429) {
-    return "تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد تلاش کنید.";
-  }
-  if (status >= 500) {
-    return "خطایی در سرور رخ داده است. لطفاً بعداً تلاش کنید.";
-  }
-  if (error.code === "ECONNABORTED") {
-    return "زمان انتظار برای پاسخ سرور به پایان رسید.";
-  }
-  if (error.request) {
-    return "ارتباط با سرور برقرار نشد. اتصال اینترنت و Backend را بررسی کنید.";
-  }
-  return error.message || "خطای غیرمنتظره‌ای رخ داد.";
-};
+
+  return {
+    status: status ?? null,
+    code: error?.code ?? null,
+    message,
+  };
+}
+
+const getApiError = (error, locale = "fa") =>
+  normalizeApiError(error, locale).message;
+
+export function showApiErrorToast(error, locale = "fa") {
+  const normalized = normalizeApiError(error, locale);
+  const toastId = `api-error-${normalized.status ?? normalized.code ?? "unknown"}`;
+  toast.error(normalized.message, { id: toastId });
+  return normalized;
+}
+
 export default getApiError;
