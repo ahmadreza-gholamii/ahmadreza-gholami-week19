@@ -1,13 +1,17 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { FiX, FiPackage } from "react-icons/fi";
-import { useCreateProduct } from "../../hooks/useProducts";
+import { useCreateProduct, useUpdateProduct } from "../../hooks/useProducts";
 import productSchema from "../../validations/productSchema";
 import getApiError from "../../utils/getApiError";
 import { toast } from "react-hot-toast";
 
-function ProductForm({ onClose }) {
-  const createProduct = useCreateProduct();
+function ProductForm({ product = null, onClose }) {
+  const isEditing = Boolean(product);
+  const createMutation = useCreateProduct();
+  const updateMutation = useUpdateProduct();
+  const mutation = isEditing ? updateMutation : createMutation;
   const {
     register,
     handleSubmit,
@@ -16,84 +20,81 @@ function ProductForm({ onClose }) {
   } = useForm({
     resolver: yupResolver(productSchema),
     defaultValues: {
-      name: "",
-      price: "",
-      quantity: "",
+      name: product?.name ?? "",
+      price: product?.price ?? "",
+      quantity: product?.quantity ?? "",
     },
   });
+  useEffect(() => {
+    reset({
+      name: product?.name ?? "",
+      price: product?.price ?? "",
+      quantity: product?.quantity ?? "",
+    });
+  }, [product, reset]);
   const onSubmit = async (values) => {
     const productData = {
       name: values.name.trim(),
-      price: values.price,
-      quantity: values.quantity,
+      price: Number(values.price),
+      quantity: Number(values.quantity),
     };
     try {
-      await createProduct.mutateAsync(productData);
-      toast.success("محصول با موفقیت اضافه شد.");
-      reset();
+      if (isEditing) {
+        await updateMutation.mutateAsync({ id: product.id, productData });
+        toast.success("محصول با موفقیت ویرایش شد.");
+      } else {
+        await createMutation.mutateAsync(productData);
+        toast.success("محصول با موفقیت ثبت شد.");
+      }
       onClose();
     } catch (error) {
       toast.error(getApiError(error));
     }
   };
-  const inputClass = (hasError) =>
-    `mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 ${
-      hasError ? "border-red-400" : "border-gray-200"
-    }`;
   return (
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center bg-gray-950/50 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !createProduct.isPending) {
-          onClose();
-        }
-      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
+      dir="rtl"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="product-form-title"
-        className="w-full max-w-lg rounded-2xl bg-white shadow-2xl"
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 p-5 sm:p-6">
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <FiPackage size={22} />
+            <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
+              <FiPackage size={20} />
             </div>
             <div>
-              <h2 id="product-form-title" className="font-bold text-gray-800">
-                افزودن محصول جدید
+              <h2 className="font-bold text-gray-800">
+                {isEditing ? "ویرایش محصول" : "افزودن محصول جدید"}
               </h2>
-              <p className="mt-1 text-xs text-gray-400">
-                اطلاعات محصول را وارد کنید.
+              <p className="mt-1 text-xs text-gray-500">
+                {isEditing
+                  ? "اطلاعات محصول را ویرایش کنید."
+                  : "اطلاعات محصول جدید را وارد کنید."}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={createProduct.isPending}
-            aria-label="بستن فرم"
-            className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 disabled:opacity-50"
+            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            aria-label="بستن"
           >
             <FiX size={20} />
           </button>
         </div>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="space-y-5 p-5 sm:p-6"
-        >
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 p-6">
           <div>
-            <label htmlFor="name" className="text-sm font-medium text-gray-700">
+            <label
+              htmlFor="product-name"
+              className="mb-2 block text-sm font-medium text-gray-700"
+            >
               نام محصول
             </label>
             <input
-              id="name"
-              type="text"
-              placeholder="مثلاً لپ‌تاپ"
-              autoFocus
+              id="product-name"
               {...register("name")}
-              className={inputClass(Boolean(errors.name))}
+              placeholder="مثلاً لپ‌تاپ"
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.name && (
               <p className="mt-1.5 text-xs text-red-500">
@@ -103,19 +104,22 @@ function ProductForm({ onClose }) {
           </div>
           <div>
             <label
-              htmlFor="price"
-              className="text-sm font-medium text-gray-700"
+              htmlFor="product-price"
+              className="mb-2 block text-sm font-medium text-gray-700"
             >
-              قیمت محصول
+              قیمت
             </label>
             <input
-              id="price"
+              id="product-price"
               type="number"
               min="0"
               step="any"
-              placeholder="قیمت را وارد کنید"
-              {...register("price", { valueAsNumber: true })}
-              className={inputClass(Boolean(errors.price))}
+              {...register("price", {
+                setValueAs: (value) =>
+                  value === "" ? undefined : Number(value),
+              })}
+              placeholder="قیمت محصول"
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.price && (
               <p className="mt-1.5 text-xs text-red-500">
@@ -125,19 +129,22 @@ function ProductForm({ onClose }) {
           </div>
           <div>
             <label
-              htmlFor="quantity"
-              className="text-sm font-medium text-gray-700"
+              htmlFor="product-quantity"
+              className="mb-2 block text-sm font-medium text-gray-700"
             >
-              تعداد موجودی
+              موجودی
             </label>
             <input
-              id="quantity"
+              id="product-quantity"
               type="number"
               min="0"
               step="1"
-              placeholder="تعداد محصول"
-              {...register("quantity", { valueAsNumber: true })}
-              className={inputClass(Boolean(errors.quantity))}
+              {...register("quantity", {
+                setValueAs: (value) =>
+                  value === "" ? undefined : Number(value),
+              })}
+              placeholder="تعداد موجودی"
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             {errors.quantity && (
               <p className="mt-1.5 text-xs text-red-500">
@@ -145,21 +152,24 @@ function ProductForm({ onClose }) {
               </p>
             )}
           </div>
-          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
+          <div className="flex justify-end gap-3 border-t border-gray-100 pt-5">
             <button
               type="button"
               onClick={onClose}
-              disabled={createProduct.isPending}
-              className="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
               انصراف
             </button>
             <button
               type="submit"
-              disabled={createProduct.isPending}
-              className="flex flex-1 items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={mutation.isPending}
+              className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {createProduct.isPending ? "در حال ثبت..." : "ثبت محصول"}
+              {mutation.isPending
+                ? "در حال ذخیره..."
+                : isEditing
+                  ? "ذخیره تغییرات"
+                  : "ثبت محصول"}
             </button>
           </div>
         </form>

@@ -34,11 +34,12 @@ export function useUpdateProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, productData }) => productService.update(id, productData),
-    onSuccess: (_, variables) => {
+    onSuccess: (updatedProduct, variables) => {
+      queryClient.setQueryData(
+        productKeys.detail(variables.id),
+        updatedProduct,
+      );
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
-      queryClient.invalidateQueries({
-        queryKey: productKeys.detail(variables.id),
-      });
     },
   });
 }
@@ -46,7 +47,18 @@ export function useDeleteProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: productService.remove,
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: productKeys.detail(id) });
+      queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+    },
+  });
+}
+export function useDeleteManyProducts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: productService.removeMany,
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: productKeys.details() });
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
     },
   });

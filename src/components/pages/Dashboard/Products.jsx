@@ -6,14 +6,25 @@ import {
   FiPackage,
   FiChevronRight,
   FiChevronLeft,
+  FiEye,
+  FiEdit2,
+  FiTrash2,
 } from "react-icons/fi";
-import toast from "react-hot-toast";
-import { useProducts } from "../../../hooks/useProducts";
+import {
+  useProducts,
+  useDeleteProduct,
+  useDeleteManyProducts,
+} from "../../../hooks/useProducts";
 import getApiError from "../../../utils/getApiError";
 import ProductForm from "../../modules/ProductForm";
+import ProductDetailsDrawer from "../../pages/Dashboard/ProductDetailsDrawer";
+import toast from "react-hot-toast";
 
 function Products() {
   const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [detailsProductId, setDetailsProductId] = useState(null);
   const [filters, setFilters] = useState({
     name: "",
     minPrice: "",
@@ -28,10 +39,16 @@ function Products() {
   });
   const { data, isLoading, isError, error, refetch, isFetching } =
     useProducts(searchParams);
+  const deleteMutation = useDeleteProduct();
+  const deleteManyMutation = useDeleteManyProducts();
   const products = data?.data ?? [];
   const totalProducts = data?.totalProducts ?? 0;
   const currentPage = data?.page ?? searchParams.page;
   const totalPages = data?.totalPages ?? 0;
+  const visibleIds = products.map((product) => product.id);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+  const isDeleting = deleteMutation.isPending || deleteManyMutation.isPending;
   const handleSearch = (event) => {
     event.preventDefault();
     if (
@@ -42,14 +59,12 @@ function Products() {
       toast.error("حداقل قیمت نمی‌تواند بیشتر از حداکثر قیمت باشد.");
       return;
     }
-    setSearchParams({
-      ...filters,
-      page: 1,
-      limit: 10,
-    });
+    setSelectedIds([]);
+    setSearchParams({ ...filters, page: 1, limit: 10 });
   };
   const handleClearFilters = () => {
     setFilters({ name: "", minPrice: "", maxPrice: "" });
+    setSelectedIds([]);
     setSearchParams({
       page: 1,
       limit: 10,
@@ -60,11 +75,53 @@ function Products() {
   };
   const handlePageChange = (page) => {
     if (page < 1 || page > totalPages) return;
+    setSelectedIds([]);
     setSearchParams((previous) => ({ ...previous, page }));
   };
-  const handleProductCreated = () => {
+  const handleToggleProduct = (id) => {
+    setSelectedIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id],
+    );
+  };
+  const handleToggleAll = () => {
+    setSelectedIds((previous) =>
+      allVisibleSelected
+        ? previous.filter((id) => !visibleIds.includes(id))
+        : [...new Set([...previous, ...visibleIds])],
+    );
+  };
+  const handleDeleteProduct = async (product) => {
+    const confirmed = window.confirm(
+      `آیا از حذف محصول «${product.name}» مطمئن هستید؟`,
+    );
+    if (!confirmed) return;
+    try {
+      await deleteMutation.mutateAsync(product.id);
+      setSelectedIds((previous) => previous.filter((id) => id !== product.id));
+      toast.success("محصول با موفقیت حذف شد.");
+    } catch (error) {
+      toast.error(getApiError(error));
+    }
+  };
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    const confirmed = window.confirm(
+      `آیا از حذف ${selectedIds.length} محصول انتخاب‌شده مطمئن هستید؟`,
+    );
+    if (!confirmed) return;
+    try {
+      await deleteManyMutation.mutateAsync(selectedIds);
+      setSelectedIds([]);
+      toast.success("محصولات انتخاب‌شده با موفقیت حذف شدند.");
+    } catch (error) {
+      toast.error(getApiError(error));
+    }
+  };
+  const handleFormClose = () => {
     setShowForm(false);
-    refetch();
+    setEditingProduct(null);
   };
   return (
     <section className="space-y-6" dir="rtl">
@@ -184,11 +241,24 @@ function Products() {
         </div>
       </form>
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-          <h2 className="font-semibold text-gray-800">لیست محصولات</h2>
-          <span className="text-sm text-gray-500">
-            تعداد کل: {totalProducts.toLocaleString("fa-IR")}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+          <div>
+            <h2 className="font-semibold text-gray-800">لیست محصولات</h2>
+            <p className="mt-1 text-xs text-gray-500">
+              تعداد کل: {totalProducts.toLocaleString("fa-IR")}
+            </p>
+          </div>
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+            >
+              <FiTrash2 size={16} />
+              حذف {selectedIds.length.toLocaleString("fa-IR")} محصول انتخاب‌شده
+            </button>
+          )}
         </div>
         {isLoading ? (
           <div className="space-y-4 p-5">
@@ -221,14 +291,23 @@ function Products() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-right text-sm">
+              <table className="w-full min-w-[850px] text-right text-sm">
                 <thead className="bg-gray-50 text-gray-500">
                   <tr>
-                    <th className="px-5 py-4 font-medium">ردیف</th>
-                    <th className="px-5 py-4 font-medium">نام محصول</th>
-                    <th className="px-5 py-4 font-medium">قیمت</th>
-                    <th className="px-5 py-4 font-medium">موجودی</th>
-                    <th className="px-5 py-4 font-medium">شناسه</th>
+                    <th className="w-12 px-4 py-4">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={handleToggleAll}
+                        aria-label="انتخاب همه محصولات این صفحه"
+                        className="h-4 w-4 accent-blue-600"
+                      />
+                    </th>
+                    <th className="px-4 py-4 font-medium">ردیف</th>
+                    <th className="px-4 py-4 font-medium">نام محصول</th>
+                    <th className="px-4 py-4 font-medium">قیمت</th>
+                    <th className="px-4 py-4 font-medium">موجودی</th>
+                    <th className="px-4 py-4 font-medium">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -237,23 +316,58 @@ function Products() {
                       key={product.id}
                       className="transition hover:bg-gray-50"
                     >
-                      <td className="px-5 py-4 text-gray-500">
+                      <td className="px-4 py-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(product.id)}
+                          onChange={() => handleToggleProduct(product.id)}
+                          aria-label={`انتخاب ${product.name}`}
+                          className="h-4 w-4 accent-blue-600"
+                        />
+                      </td>
+                      <td className="px-4 py-4 text-gray-500">
                         {(currentPage - 1) * searchParams.limit + index + 1}
                       </td>
-                      <td className="px-5 py-4 font-medium text-gray-800">
+                      <td className="px-4 py-4 font-medium text-gray-800">
                         {product.name}
                       </td>
-                      <td className="px-5 py-4 text-gray-600">
+                      <td className="px-4 py-4 text-gray-600">
                         {Number(product.price).toLocaleString("fa-IR")}
                       </td>
-                      <td className="px-5 py-4 text-gray-600">
+                      <td className="px-4 py-4 text-gray-600">
                         {Number(product.quantity).toLocaleString("fa-IR")}
                       </td>
-                      <td
-                        className="max-w-40 truncate px-5 py-4 text-xs text-gray-400"
-                        title={product.id}
-                      >
-                        {product.id}
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setDetailsProductId(product.id)}
+                            title="مشاهده جزئیات"
+                            aria-label="مشاهده جزئیات"
+                            className="rounded-lg p-2 text-gray-500 transition hover:bg-blue-50 hover:text-blue-600"
+                          >
+                            <FiEye size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct(product)}
+                            title="ویرایش محصول"
+                            aria-label="ویرایش محصول"
+                            className="rounded-lg p-2 text-gray-500 transition hover:bg-amber-50 hover:text-amber-600"
+                          >
+                            <FiEdit2 size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(product)}
+                            disabled={isDeleting}
+                            title="حذف محصول"
+                            aria-label="حذف محصول"
+                            className="rounded-lg p-2 text-gray-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                          >
+                            <FiTrash2 size={17} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -289,7 +403,16 @@ function Products() {
           </>
         )}
       </div>
-      {showForm && <ProductForm onClose={handleProductCreated} />}
+      {showForm && <ProductForm onClose={handleFormClose} />}
+      {editingProduct && (
+        <ProductForm product={editingProduct} onClose={handleFormClose} />
+      )}
+      {detailsProductId && (
+        <ProductDetailsDrawer
+          productId={detailsProductId}
+          onClose={() => setDetailsProductId(null)}
+        />
+      )}
     </section>
   );
 }
