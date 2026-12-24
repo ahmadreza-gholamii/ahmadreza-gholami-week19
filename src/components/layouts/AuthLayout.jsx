@@ -1,7 +1,7 @@
 import { FiPackage } from "react-icons/fi";
 /* eslint-disable react/prop-types */
 
-function AuthLayout({ children, title, description }) {
+function AuthLayout({ children, title }) {
   return (
     <main
       dir="rtl"
